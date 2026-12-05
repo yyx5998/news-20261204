@@ -38,7 +38,7 @@ def check_png(path):
 
 
 def check_dimensions(path, width=1024, height=1024):
-    """Raise unless the PNG's IHDR says it is exactly width x height.
+    """Return the PNG's (width, height) unless it is not width x height.
 
     Reads the first chunk after the signature: it must be IHDR, whose
     13-byte payload starts with the width and height as big-endian
@@ -59,6 +59,7 @@ def check_dimensions(path, width=1024, height=1024):
             f"{path} is {actual_width}x{actual_height}, "
             f"expected {width}x{height}"
         )
+    return actual_width, actual_height
 
 
 def publish():
@@ -68,9 +69,16 @@ def publish():
 
     try:
         check_png(PICTURE)
-        check_dimensions(PICTURE)
     except (OSError, ValueError) as exc:
-        print(f"entry image failed its check: {exc}", file=sys.stderr)
+        print(f"entry image failed its PNG signature check: {exc}",
+              file=sys.stderr)
+        return 1
+
+    try:
+        width, height = check_dimensions(PICTURE)
+    except (OSError, ValueError) as exc:
+        print(f"entry image failed its dimension check: {exc}",
+              file=sys.stderr)
         return 1
 
     wanted = fingerprint(PICTURE)
@@ -86,7 +94,7 @@ def publish():
         return 1
 
     size = DEST.stat().st_size
-    print(f"wrote {DEST} ({size} bytes, sha256 {got})")
+    print(f"wrote {DEST} ({width}x{height}, {size} bytes, sha256 {got})")
     return 0
 
 
